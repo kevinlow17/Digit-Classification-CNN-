@@ -1,0 +1,60 @@
+import pandas as pd
+import tensorflow as tf
+from tensorflow.keras import layers, models
+from sklearn.model_selection import train_test_split
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+
+digits = pd.read_csv('/kaggle/input/datasets/rakuraku678/mnist-60000-hand-written-number-images/mnist_train.csv')
+
+y = digits.iloc[:, 0]     
+X = digits.iloc[:, 1:]    
+
+X = X / 255.0   
+
+X = X.values.reshape(-1, 28, 28, 1)
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0)
+
+model = models.Sequential([
+    layers.Conv2D(32, (3,3), activation='relu', input_shape=(28,28,1)),
+    layers.MaxPooling2D((2,2)),
+
+    layers.Conv2D(64, (3,3), activation='relu'),
+    layers.MaxPooling2D((2,2)),
+
+    layers.Flatten(),
+
+    layers.Dense(64, activation='relu'),
+    layers.Dense(10, activation='softmax')
+])
+
+model.compile(
+    optimizer='adam',
+    loss='sparse_categorical_crossentropy',
+    metrics=['accuracy']
+)
+
+model.fit(X_train, y_train, epochs=5, validation_data=(X_test, y_test))
+
+test_loss, test_acc = model.evaluate(X_test, y_test)
+print("Accuracy:", test_acc)
+
+img = cv2.imread('...')
+
+gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+img_resized = cv2.resize(gray, (28, 28))
+img_resized = 255 - img_resized
+img_resized = img_resized / 255.0
+
+img_input = img_resized.reshape(1, 28, 28, 1)
+
+prediction = model.predict(img_input)
+print("Prediction:", np.argmax(prediction))
+
+model.save('my_model.keras')
+
+plt.imshow(img_resized, cmap='gray')
+plt.title("Model Input")
+plt.show()
